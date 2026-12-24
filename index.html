@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Energy Prediction · Panel de Predicción</title>
+
+        <!-- Bootstrap 5.3.8 CSS (sin hash integrity para evitar bloqueos por mismatch) -->
+        <link
+            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+            rel="stylesheet"
+        />
+        <!-- Bootstrap Icons -->
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        />
+
+        <style>
+            :root {
+                --bg-page: #f4f7f9;
+                --bg-surface: #ffffff;
+                --navy: #0f172a;
+                --teal: #0d9488;
+                --teal-dark: #0f766e;
+                --teal-soft: #f0fdfa;
+                --teal-border: #99f6e4;
+                --text-main: #1e293b;
+                --text-muted: #64748b;
+                --border-color: #e2e8f0;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                background-color: var(--bg-page);
+                color: var(--text-main);
+                font-family:
+                    system-ui,
+                    -apple-system,
+                    "Segoe UI",
+                    Roboto,
+                    Helvetica,
+                    Arial,
+                    sans-serif;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                margin: 0;
+            }
+
+            /* Navbar superior */
+            .topbar {
+                background-color: var(--navy);
+                border-bottom: 3px solid var(--teal);
+            }
+
+            .brand-badge {
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+                background: rgba(13, 148, 136, 0.22);
+                color: #5eead4;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 1.2rem;
+                flex-shrink: 0;
+            }
+
+            /* Tarjetas */
+            .panel-card {
+                background: var(--bg-surface);
+                border: 1px solid var(--border-color);
+                border-radius: 14px;
+                box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+            }
+
+            /* Botón principal */
+            .btn-predict {
+                background-color: var(--teal);
+                border: none;
+                color: #ffffff;
+                font-weight: 600;
+                padding: 0.78rem 1.25rem;
+                border-radius: 10px;
+                transition:
+                    background-color 0.2s ease,
+                    transform 0.08s ease;
+            }
+
+            .btn-predict:hover:not(:disabled) {
+                background-color: var(--teal-dark);
+                color: #ffffff;
+            }
+
+            .btn-predict:active:not(:disabled) {
+                transform: scale(0.99);
+            }
+
+            .btn-predict:disabled {
+                background-color: #94a3b8;
+                cursor: not-allowed;
+            }
+
+            /* Bloque de valor principal */
+            .kpi-box {
+                background: linear-gradient(
+                    135deg,
+                    var(--teal-soft) 0%,
+                    #ffffff 100%
+                );
+                border: 1px solid var(--teal-border);
+                border-radius: 12px;
+                padding: 2rem 1.5rem;
+            }
+
+            .kpi-value {
+                font-size: clamp(2.6rem, 6vw, 4rem);
+                font-weight: 800;
+                color: var(--teal-dark);
+                line-height: 1.05;
+                letter-spacing: -0.03em;
+                font-variant-numeric: tabular-nums;
+            }
+
+            /* Bloques de trazabilidad */
+            .trace-card {
+                background-color: #f8fafc;
+                border: 1px solid var(--border-color);
+                border-radius: 10px;
+                padding: 0.9rem 1rem;
+            }
+
+            .mono-value {
+                font-family:
+                    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+                    monospace;
+                font-size: 0.85rem;
+                word-break: break-all;
+                color: var(--navy);
+            }
+
+            /* Estado inicial */
+            .empty-icon {
+                width: 60px;
+                height: 60px;
+                border-radius: 50%;
+                background: var(--teal-soft);
+                color: var(--teal);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 1.75rem;
+            }
+
+            .status-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                display: inline-block;
+            }
+
+            .endpoint-pill {
+                font-family:
+                    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+                    monospace;
+                font-size: 0.78rem;
+                background: #f1f5f9;
+                border: 1px solid var(--border-color);
+                border-radius: 8px;
+                padding: 0.45rem 0.65rem;
+                color: var(--navy);
+                word-break: break-all;
+            }
+
+            footer {
+                margin-top: auto;
+                color: var(--text-muted);
+                font-size: 0.82rem;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Encabezado -->
+        <header class="topbar py-3">
+            <div class="container">
+                <div
+                    class="d-flex flex-wrap align-items-center justify-content-between gap-2"
+                >
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="brand-badge" aria-hidden="true">
+                            <i class="bi bi-lightning-charge-fill"></i>
+                        </span>
+                        <div>
+                            <h1 class="h5 mb-0 text-white fw-bold">
+                                Predicción de consumo energético
+                            </h1>
+                            <div class="small text-white-50">
+                                Monitorización y trazabilidad de ejecuciones
+                            </div>
+                        </div>
+                    </div>
+
+                    <span
+                        id="statusBadge"
+                        class="badge rounded-pill text-bg-light d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold"
+                    >
+                        <span
+                            id="statusDot"
+                            class="status-dot bg-secondary"
+                        ></span>
+                        <span id="statusText">En espera</span>
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenido principal en 2 columnas -->
+        <main class="container my-4 my-lg-5">
+            <div class="row g-4 align-items-start">
+                <!-- Columna izquierda: Panel de control -->
+                <div class="col-12 col-lg-4">
+                    <div class="panel-card p-4">
+                        <h2
+                            class="h6 text-uppercase fw-bold text-secondary mb-2"
+                        >
+                            Panel de control
+                        </h2>
+                        <p class="small text-secondary mb-3">
+                            Lanza una nueva solicitud al orquestador para
+                            ejecutar la adquisición de datos y generar una
+                            predicción.
+                        </p>
+
+                        <button
+                            id="predictBtn"
+                            type="button"
+                            class="btn btn-predict w-100 d-flex align-items-center justify-content-center gap-2 mb-4"
+                            onclick="predict()"
+                        >
+                            <span
+                                id="btnSpinner"
+                                class="spinner-border spinner-border-sm d-none"
+                                role="status"
+                                aria-hidden="true"
+                            ></span>
+                            <i
+                                id="btnIcon"
+                                class="bi bi-play-circle-fill"
+                                aria-hidden="true"
+                            ></i>
+                            <span id="btnText">Solicitar predicción</span>
+                        </button>
+
+                        <hr class="my-3 text-secondary opacity-25" />
+
+                        <div class="small text-secondary fw-semibold mb-2">
+                            Endpoint configurado
+                        </div>
+                        <div class="endpoint-pill mb-3">
+                            <span class="badge text-bg-primary me-1">POST</span>
+                            http://localhost:8080/executions
+                        </div>
+
+                        <div class="small text-secondary fw-semibold mb-1">
+                            Flujo de microservicios
+                        </div>
+                        <ul
+                            class="list-unstyled small text-secondary mb-0 d-grid gap-1"
+                        >
+                            <li>
+                                <i class="bi bi-diagram-2 me-1 text-teal"></i>
+                                <code>orchestrator-service</code>
+                            </li>
+                            <li class="ps-3">
+                                <i class="bi bi-arrow-return-right me-1"></i>
+                                <code>acquisition-service</code>
+                            </li>
+                            <li class="ps-3">
+                                <i class="bi bi-arrow-return-right me-1"></i>
+                                <code>prediction-service</code>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Columna derecha: Resultados / Estados -->
+                <div class="col-12 col-lg-8">
+                    <!-- Alerta de error -->
+                    <div
+                        id="errorAlert"
+                        class="alert alert-danger d-none align-items-start gap-2 rounded-3 shadow-sm mb-3"
+                        role="alert"
+                        aria-live="assertive"
+                    >
+                        <i
+                            class="bi bi-exclamation-octagon-fill fs-5"
+                            aria-hidden="true"
+                        ></i>
+                        <div>
+                            <div class="fw-bold small">
+                                Error al obtener la predicción
+                            </div>
+                            <div id="errorMessage" class="small"></div>
+                        </div>
+                    </div>
+
+                    <!-- Estado inicial -->
+                    <section
+                        id="initialState"
+                        class="panel-card p-5 text-center"
+                        aria-live="polite"
+                    >
+                        <div class="empty-icon mb-3" aria-hidden="true">
+                            <i class="bi bi-speedometer2"></i>
+                        </div>
+                        <h2 class="h5 fw-bold mb-2">
+                            Todavía no hay resultados
+                        </h2>
+                        <p
+                            class="text-secondary small mb-0 mx-auto"
+                            style="max-width: 400px"
+                        >
+                            Pulsa <strong>Solicitar predicción</strong> en el
+                            panel de la izquierda para obtener el valor estimado
+                            y sus identificadores de trazabilidad.
+                        </p>
+                    </section>
+
+                    <!-- Estado de carga -->
+                    <section
+                        id="loadingState"
+                        class="panel-card p-5 text-center d-none"
+                        aria-live="polite"
+                        aria-busy="true"
+                    >
+                        <div
+                            class="spinner-border text-success mb-3"
+                            style="width: 2.75rem; height: 2.75rem"
+                            role="status"
+                        >
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                        <h2 class="h5 fw-bold mb-1">
+                            Ejecutando predicción...
+                        </h2>
+                        <p class="text-secondary small mb-0">
+                            Esperando respuesta de
+                            <code>orchestrator-service</code>.
+                        </p>
+                    </section>
+
+                    <!-- Estado con resultado -->
+                    <section
+                        id="resultState"
+                        class="panel-card p-4 d-none"
+                        aria-live="polite"
+                    >
+                        <div
+                            class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"
+                        >
+                            <h2
+                                class="h6 text-uppercase fw-bold text-secondary mb-0"
+                            >
+                                <i
+                                    class="bi bi-check-circle-fill text-success me-1"
+                                    aria-hidden="true"
+                                ></i>
+                                Última predicción
+                            </h2>
+                            <span
+                                id="predictionTimestamp"
+                                class="small text-secondary"
+                            >
+                                <i
+                                    class="bi bi-clock me-1"
+                                    aria-hidden="true"
+                                ></i
+                                >--
+                            </span>
+                        </div>
+
+                        <!-- Valor destacado -->
+                        <div class="kpi-box text-center mb-4">
+                            <div
+                                class="small text-uppercase fw-semibold text-secondary mb-1"
+                            >
+                                Valor de la predicción
+                            </div>
+                            <div id="predictionValue" class="kpi-value">--</div>
+                        </div>
+
+                        <!-- Trazabilidad -->
+                        <h3
+                            class="h6 text-uppercase fw-bold text-secondary mb-2"
+                        >
+                            <i
+                                class="bi bi-fingerprint me-1"
+                                aria-hidden="true"
+                            ></i>
+                            Trazabilidad
+                        </h3>
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-md-6">
+                                <div class="trace-card h-100">
+                                    <div
+                                        class="d-flex align-items-center justify-content-between gap-2 mb-1"
+                                    >
+                                        <span class="small text-secondary">
+                                            <i
+                                                class="bi bi-database me-1"
+                                                aria-hidden="true"
+                                            ></i>
+                                            <code>dataId</code>
+                                        </span>
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                            onclick="
+                                                copyText('dataIdValue', this)
+                                            "
+                                        >
+                                            Copiar
+                                        </button>
+                                    </div>
+                                    <div id="dataIdValue" class="mono-value">
+                                        --
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <div class="trace-card h-100">
+                                    <div
+                                        class="d-flex align-items-center justify-content-between gap-2 mb-1"
+                                    >
+                                        <span class="small text-secondary">
+                                            <i
+                                                class="bi bi-cpu me-1"
+                                                aria-hidden="true"
+                                            ></i>
+                                            <code>predictionId</code>
+                                        </span>
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                            onclick="
+                                                copyText(
+                                                    'predictionIdValue',
+                                                    this,
+                                                )
+                                            "
+                                        >
+                                            Copiar
+                                        </button>
+                                    </div>
+                                    <div
+                                        id="predictionIdValue"
+                                        class="mono-value"
+                                    >
+                                        --
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- JSON original desplegable -->
+                        <details class="mt-2">
+                            <summary
+                                class="small fw-semibold text-secondary"
+                                style="cursor: pointer"
+                            >
+                                Ver respuesta JSON original
+                            </summary>
+                            <pre
+                                id="rawJson"
+                                class="bg-light border rounded-3 p-3 mt-2 mb-0 small"
+                                style="overflow-x: auto"
+                            ></pre>
+                        </details>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="py-3 text-center">
+            <div class="container">
+                Frontend estático servido en Apache &bull; Docker Compose
+            </div>
+        </footer>
+
+        <script>
+            const API_URL = "http://localhost:8080/executions";
+
+            const predictBtn = document.getElementById("predictBtn");
+            const btnSpinner = document.getElementById("btnSpinner");
+            const btnIcon = document.getElementById("btnIcon");
+            const btnText = document.getElementById("btnText");
+
+            const statusDot = document.getElementById("statusDot");
+            const statusText = document.getElementById("statusText");
+
+            const initialState = document.getElementById("initialState");
+            const loadingState = document.getElementById("loadingState");
+            const resultState = document.getElementById("resultState");
+
+            const errorAlert = document.getElementById("errorAlert");
+            const errorMessage = document.getElementById("errorMessage");
+
+            const predictionValueEl =
+                document.getElementById("predictionValue");
+            const predictionTimestampEl = document.getElementById(
+                "predictionTimestamp",
+            );
+            const dataIdValueEl = document.getElementById("dataIdValue");
+            const predictionIdValueEl =
+                document.getElementById("predictionIdValue");
+            const rawJsonEl = document.getElementById("rawJson");
+
+            function updateStatus(label, colorClass) {
+                statusText.textContent = label;
+                statusDot.className = "status-dot " + colorClass;
+            }
+
+            function setLoading(isLoading) {
+                predictBtn.disabled = isLoading;
+                btnSpinner.classList.toggle("d-none", !isLoading);
+                btnIcon.classList.toggle("d-none", isLoading);
+                btnText.textContent = isLoading
+                    ? "Solicitando..."
+                    : "Solicitar predicción";
+
+                if (isLoading) {
+                    errorAlert.classList.add("d-none");
+                    errorAlert.classList.remove("d-flex");
+                    initialState.classList.add("d-none");
+                    resultState.classList.add("d-none");
+                    loadingState.classList.remove("d-none");
+                    updateStatus("Procesando", "bg-warning");
+                } else {
+                    loadingState.classList.add("d-none");
+                }
+            }
+
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorAlert.classList.remove("d-none");
+                errorAlert.classList.add("d-flex");
+                updateStatus("Error", "bg-danger");
+
+                if (resultState.classList.contains("d-none")) {
+                    initialState.classList.remove("d-none");
+                }
+            }
+
+            function formatLocalTimestamp(isoString) {
+                if (!isoString) return "Fecha no disponible";
+                const date = new Date(isoString);
+                if (Number.isNaN(date.getTime())) return String(isoString);
+
+                return new Intl.DateTimeFormat("es-ES", {
+                    dateStyle: "medium",
+                    timeStyle: "medium",
+                }).format(date);
+            }
+
+            async function copyText(elementId, buttonEl) {
+                const text = document
+                    .getElementById(elementId)
+                    .textContent.trim();
+                if (!text || text === "--" || text === "No disponible") return;
+
+                try {
+                    await navigator.clipboard.writeText(text);
+                    const original = buttonEl.textContent;
+                    buttonEl.textContent = "Copiado";
+                    setTimeout(() => {
+                        buttonEl.textContent = original;
+                    }, 1500);
+                } catch {
+                    buttonEl.textContent = "Error";
+                }
+            }
+
+            async function predict() {
+                setLoading(true);
+
+                try {
+                    const response = await fetch(API_URL, { method: "POST" });
+
+                    if (!response.ok) {
+                        throw new Error(
+                            `El servidor respondió con HTTP ${response.status} (${response.statusText || "error"}).`,
+                        );
+                    }
+
+                    const data = await response.json();
+                    const numericPrediction = Number(data.prediction);
+
+                    if (
+                        data.prediction === undefined ||
+                        data.prediction === null ||
+                        !Number.isFinite(numericPrediction)
+                    ) {
+                        throw new Error(
+                            "El campo 'prediction' no contiene un valor numérico válido.",
+                        );
+                    }
+
+                    predictionValueEl.textContent =
+                        numericPrediction.toFixed(2);
+                    predictionTimestampEl.innerHTML = `<i class="bi bi-clock me-1" aria-hidden="true"></i>${formatLocalTimestamp(data.timestamp)}`;
+                    dataIdValueEl.textContent = data.dataId ?? "No disponible";
+                    predictionIdValueEl.textContent =
+                        data.predictionId ?? "No disponible";
+                    rawJsonEl.textContent = JSON.stringify(data, null, 2);
+
+                    resultState.classList.remove("d-none");
+                    updateStatus("Actualizado", "bg-success");
+                } catch (error) {
+                    if (error instanceof TypeError) {
+                        showError(
+                            "No se pudo conectar con http://localhost:8080/executions. Revisa que los contenedores estén levantados y CORS habilitado.",
+                        );
+                    } else {
+                        showError(
+                            error.message ||
+                                "Error inesperado al procesar la respuesta.",
+                        );
+                    }
+                } finally {
+                    setLoading(false);
+                }
+            }
+        </script>
+    </body>
+</html>
